@@ -5,7 +5,7 @@ pages_build_output_dir = "."
 [[d1_databases]]
 binding = "DB"
 database_name = "meme-game-stats"
-database_id = "<d1-uuid>"
+database_id = "b2a9ef99-9a6c-4fa4-af39-cf6655ce136f"
 
 # Salt used to hash visitor IPs before they are stored for rate limiting.
 # Set with:  npx wrangler pages secret put IP_SALT
