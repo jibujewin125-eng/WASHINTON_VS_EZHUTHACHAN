@@ -1,0 +1,13 @@
+name = "spicikles-meme-game"
+compatibility_date = "2026-12-14"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "meme-game-stats"
+database_id = "<d1-uuid>"
+
+# Salt used to hash visitor IPs before they are stored for rate limiting.
+# Set with:  npx wrangler pages secret put IP_SALT
+[vars]
+IP_SALT = "change-me-before-deploy"
