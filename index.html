@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fdf6e3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
 <title>Washington vs Ezhuthachan &mdash; Notebook Showdown</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,14 +23,14 @@
   --font-hand:"Permanent Marker",cursive; --font-note:"Caveat",cursive;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;
+html,body{width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;
   font-family:var(--font-note);color:var(--ink);
   background:
     linear-gradient(90deg,transparent 0 47px,var(--margin) 47px 49px,transparent 49px),
     repeating-linear-gradient(0deg,transparent 0 27px,var(--rule) 27px 28px),
     var(--paper);
 }
-#wrap{position:fixed;inset:0;overflow:hidden}
+#wrap{position:fixed;inset:0;height:100dvh;overflow:hidden}
 #stage{position:fixed;inset:0}
 canvas{display:block}
 #game{position:fixed;inset:0;width:100%;height:100%;background:var(--paper);touch-action:none}
@@ -59,9 +63,12 @@ canvas{display:block}
 #pauseBtn{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));
   pointer-events:auto;display:none;z-index:6;font-size:12px;padding:8px 14px}
 /* ============ SCREENS ============ */
-.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
-  background:rgba(253,246,227,.9);z-index:5;padding:18px;overflow-y:auto}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;
+  width:100%;height:100dvh;min-height:100dvh;background:rgba(253,246,227,.94);z-index:5;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 .screen.vis{display:flex}
+.screen>.card{flex:none;margin:auto}
 .card{background:var(--paper-2);border:2.5px solid var(--ink);border-radius:var(--radius-card);
   box-shadow:4px 5px 0 var(--shadow);padding:22px 26px;max-width:860px;width:100%;transform:rotate(-.4deg)}
 .title{font-family:var(--font-hand);text-align:center;line-height:1.05}
@@ -107,26 +114,92 @@ canvas{display:block}
   background:rgba(255,249,236,.5);display:none;transform:translate(-50%,-50%)}
 #joyKnob{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;
   background:var(--sticker);border:2.5px solid var(--ink);transform:translate(-50%,-50%)}
+#moveControls{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));
+  display:flex;gap:12px;z-index:2;pointer-events:auto}
+.move-btn{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;width:64px;height:64px;
+  border-radius:18px;border:2.5px solid var(--ink);background:rgba(255,249,236,.86);color:var(--ink);
+  font-family:system-ui,sans-serif;font-size:32px;font-weight:600;line-height:1;box-shadow:3px 4px 0 var(--shadow);
+  transition:transform .08s ease,background .08s ease,box-shadow .08s ease}
+.move-btn.is-pressed,.move-btn:active{transform:translateY(3px);background:var(--sticker);box-shadow:1px 1px 0 var(--shadow)}
 #tBtns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:flex-end}
-.tbtn{pointer-events:auto;touch-action:none;width:64px;height:64px;border-radius:50%;border:2.5px solid var(--ink);
-  background:var(--paper-2);color:var(--ink);font-family:var(--font-hand);font-size:12px;box-shadow:2px 3px 0 var(--shadow)}
+.tbtn{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;width:64px;height:64px;border-radius:50%;border:2.5px solid var(--ink);
+  background:rgba(255,249,236,.88);color:var(--ink);font-family:var(--font-hand);font-size:12px;box-shadow:2px 3px 0 var(--shadow);
+  transition:transform .08s ease,background .08s ease}
 .tbtn.big{width:88px;height:88px;font-size:16px;background:var(--sticker)}
-.tbtn:active{transform:translateY(2px)}
+.tbtn.is-pressed,.tbtn:active{transform:translateY(2px) scale(.97);background:var(--sticker)}
+body.game-active #pauseBtn{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 76px);min-width:48px;min-height:44px}
+/* Menus stay available in portrait; only active gameplay requires landscape. */
+#rotateOverlay{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100dvh;overflow-y:auto;text-align:center;background:var(--paper);touch-action:none;
+  padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+.rotateGlyph{display:grid;place-items:center;width:72px;height:112px;margin-bottom:24px;border:3px solid var(--ink);
+  border-radius:14px;background:var(--paper-2);box-shadow:4px 5px 0 var(--shadow);font-family:var(--font-hand);
+  font-size:42px;color:var(--faction);animation:rotateHint 2.4s ease-in-out infinite}
+#rotateOverlay h2{max-width:360px;font-family:var(--font-hand);font-size:28px;line-height:1.15;letter-spacing:1px}
+#rotateOverlay p{max-width:340px;margin-top:12px;font-size:24px;line-height:1.15;color:var(--pencil)}
+@keyframes rotateHint{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
+@media (orientation:portrait) and (max-width:768px){
+  body.game-active #rotateOverlay{display:flex}
+  body.game-active #game,body.game-active #hud,body.game-active #touchUI,body.game-active #pauseBtn{display:none!important}
+}
 @media (max-width:700px){
   .title .t1{font-size:22px}.title .t2{font-size:26px}
   .factionGrid{gap:10px}.card{padding:16px 14px}
   .hpTrack{width:104px;height:10px}.hpLabel{font-size:10px}
-  #hudTL{top:10px;left:12px}#hudTC{top:7px}#hudTR{top:10px;right:12px}
+  #hudTL{top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+  #hudTC{top:max(7px,env(safe-area-inset-top))}#hudTR{top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
   #stageTxt{font-size:15px}#stageSub{font-size:15px}#scoreSticker{font-size:15px;padding:2px 10px}
   #bMain{font-size:30px}#bSub{font-size:21px}.big{font-size:30px}
   .statsGrid{font-size:19px}.howList{font-size:20px}
   #bossWrap{top:52px;width:72%}
+  .screen .btn{min-height:48px;padding:10px 16px;font-size:15px}
 }
-@media (orientation:portrait){
+@media (max-width:480px){
+  #scr-welcome .card{max-width:400px;padding:16px 12px}
   .factionGrid{grid-template-columns:1fr;max-width:340px;margin-left:auto;margin-right:auto;gap:12px}
-  .fcard canvas{max-width:190px;height:auto}
-  .screen{padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
-  .btn{padding:11px 18px;font-size:15px}
+  .fcard{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-areas:"preview name" "preview role" "preview tag";
+    column-gap:12px;align-items:center;text-align:left;padding:12px}
+  .fcard canvas{grid-area:preview;width:88px;height:96px;margin:0}
+  .fcard .fname{grid-area:name;font-size:16px;line-height:1.1}
+  .fcard .frole{grid-area:role;font-size:19px;line-height:1.1}
+  .fcard .ftag{grid-area:tag;margin-top:4px;font-size:18px;line-height:1.05}
+  #scr-welcome .subtitle{font-size:21px;margin:6px 0 12px}
+  #scr-welcome .note{font-size:17px}
+  #scr-welcome .btnRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  #scr-welcome .btn{width:100%;padding-left:8px;padding-right:8px}
+  #btn-start{grid-column:1/-1}
+}
+@media (max-width:360px){
+  #scr-welcome .card{padding:12px 10px}
+  #scr-welcome .title .t1{font-size:20px}#scr-welcome .title .t2{font-size:23px}
+  #scr-welcome .subtitle{font-size:18px;margin:4px 0 8px}
+  #scr-welcome .fcard{grid-template-columns:72px minmax(0,1fr);column-gap:10px;padding:8px 10px}
+  #scr-welcome .fcard canvas{width:72px;height:80px}
+  #scr-welcome .fcard .fname{font-size:14px;padding-right:20px}#scr-welcome .fcard .frole{font-size:17px}
+  #scr-welcome .fcard .ftag{font-size:16px}
+  #scr-welcome .note{font-size:15px}
+  #scr-welcome .btn{min-height:46px}
+  #scr-welcome .btn:not(.primary){font-size:12px;letter-spacing:.5px;white-space:nowrap}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .card{padding:12px 16px}
+  .title .t1{font-size:18px}.title .t2{font-size:23px}
+  .subtitle{font-size:19px;margin:4px 0 8px}
+  .fcard{padding:8px 10px}.fcard canvas{width:104px;height:114px;margin:2px auto 0}
+  .fcard .fname{font-size:16px}.fcard .frole{font-size:17px}.fcard .ftag{font-size:17px;margin-top:2px}
+  .note{font-size:16px;margin-top:6px}.btnRow{margin-top:8px;gap:8px}
+  .screen .btn{min-height:44px;padding:8px 14px;font-size:14px}
+}
+@media (max-height:500px) and (orientation:landscape) and (min-width:481px) and (max-width:900px){
+  #scr-welcome .card{padding:12px 16px}
+  #scr-welcome .factionGrid{gap:10px}
+  #scr-welcome .fcard{display:grid;grid-template-columns:72px minmax(0,1fr);
+    grid-template-areas:"preview name" "preview role" "preview tag";column-gap:10px;align-items:center;text-align:left;padding:8px 10px}
+  #scr-welcome .fcard canvas{grid-area:preview;width:72px;height:80px;margin:0}
+  #scr-welcome .fcard .fname{grid-area:name;font-size:14px;line-height:1.1}
+  #scr-welcome .fcard .frole{grid-area:role;font-size:16px;line-height:1.1}
+  #scr-welcome .fcard .ftag{grid-area:tag;font-size:16px;line-height:1.05;margin-top:2px}
+  #scr-welcome .note{font-size:15px;margin-top:4px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
@@ -149,6 +222,11 @@ canvas{display:block}
 </style>
 </head>
 <body>
+<div id="rotateOverlay" role="status" aria-live="polite">
+  <div class="rotateGlyph" aria-hidden="true">↻</div>
+  <h2>TURN THE PAGE SIDEWAYS</h2>
+  <p>Rotate your device to landscape to play. Your run will wait right here.</p>
+</div>
 <div id="wrap"><div id="stage">
 <canvas id="game" aria-label="Notebook Showdown game canvas"></canvas>
 <div id="hud">
@@ -162,11 +240,15 @@ canvas{display:block}
 </div>
 <button class="btn" id="pauseBtn" aria-label="Pause game">II PAUSE</button>
 <div id="touchUI">
+  <div id="moveControls" aria-label="Movement controls">
+    <button type="button" id="moveLeft" class="move-btn" aria-label="Move left" aria-pressed="false">←</button>
+    <button type="button" id="moveRight" class="move-btn" aria-label="Move right" aria-pressed="false">→</button>
+  </div>
   <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
   <div id="tBtns">
-    <button class="tbtn" id="tJump" aria-label="Jump">JUMP</button>
-    <button class="tbtn" id="tBurst" aria-label="Magic boom">BOOM</button>
-    <button class="tbtn big" id="tFire" aria-label="Fire">FIRE</button>
+    <button type="button" class="tbtn" id="tJump" aria-label="Jump" aria-pressed="false">JUMP</button>
+    <button type="button" class="tbtn" id="tBurst" aria-label="Magic boom" aria-pressed="false">BOOM</button>
+    <button type="button" class="tbtn big" id="tFire" aria-label="Fire" aria-pressed="false">FIRE</button>
   </div>
 </div>
 
@@ -205,7 +287,7 @@ canvas{display:block}
 <div class="screen" id="scr-howto"><div class="card" style="max-width:560px">
   <div class="big" style="font-size:30px">HOW TO PLAY</div>
   <div class="howList">
-    <div><kbd>A / D</kbd> or <kbd>&larr; &rarr;</kbd> move (left side drag on mobile)</div>
+    <div><kbd>A / D</kbd> or <kbd>&larr; &rarr;</kbd> move (arrow buttons or left-side drag on mobile)</div>
     <div><kbd>W</kbd> / <kbd>SPACE</kbd> jump (JUMP button on mobile)</div>
     <div><kbd>MOUSE</kbd> tilt to aim &middot; <kbd>CLICK</kbd> fire (FIRE on mobile, auto-aim)</div>
     <div><kbd>SHIFT</kbd> MAGIC BOOM &mdash; one charge per stage, stack for the boss</div>
@@ -380,15 +462,41 @@ const AudioSys={ctx:null,master:null,sfxG:null,musG:null,noise:null,musicTimer:n
    if(this.step%4===0)this.burst({freq:140,type:"lowpass",vol:.07,dec:.3});
    this.step++;},480);}};
 // ================= INPUT =================
-const Input={keys:{},mouse:{x:W/2,y:H/2,down:false,pressed:false,active:false},jumpQ:false,burstQ:false,
+const Input={keys:{},mouse:{x:W/2,y:H/2,down:false,pressed:false,active:false},jumpQ:false,burstQ:false,moveDir:0,
  touch:{axis:0,fire:false,fireP:false,jumpP:false,burstP:false}};
 const touchDevice=("ontouchstart" in window)||navigator.maxTouchPoints>0||/(\?|&)touch\b/.test(location.search);
 const touchActive=()=>touchDevice;
 const joy={id:null,bx:0,by:0};
-function bindTBtn(id,down,up){const el=$(id);
- el.addEventListener("pointerdown",e=>{e.preventDefault();el.setPointerCapture(e.pointerId);down();});
- el.addEventListener("pointerup",e=>{e.preventDefault();if(up)up();});
- el.addEventListener("pointercancel",()=>{if(up)up();});}
+let canvasFirePointer=null;
+const movePointers={left:new Set(),right:new Set()};
+function syncMoveDirection(){
+ const left=movePointers.left.size>0,right=movePointers.right.size>0;
+ Input.moveDir=(right?1:0)-(left?1:0);
+ for(const[id,active]of[["moveLeft",left],["moveRight",right]]){const el=$(id);
+  el.classList.toggle("is-pressed",active);el.setAttribute("aria-pressed",String(active));}}
+function bindTBtn(id,down,up){const el=$(id),pointers=new Set();el._pointers=pointers;
+ el.addEventListener("contextmenu",e=>e.preventDefault());
+ el.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();
+  if(pointers.has(e.pointerId))return;pointers.add(e.pointerId);el.setPointerCapture(e.pointerId);
+  el.classList.add("is-pressed");el.setAttribute("aria-pressed","true");
+  if(pointers.size===1)down();});
+ const release=e=>{if(!pointers.delete(e.pointerId))return;e.preventDefault();e.stopPropagation();
+  if(!pointers.size){el.classList.remove("is-pressed");el.setAttribute("aria-pressed","false");if(up)up();}};
+ el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);}
+function bindMoveBtn(id,key){const el=$(id),pointers=movePointers[key];el._pointers=pointers;
+ el.addEventListener("contextmenu",e=>e.preventDefault());
+ el.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();
+  if(!pointers.has(e.pointerId)){pointers.add(e.pointerId);el.setPointerCapture(e.pointerId);syncMoveDirection();}});
+ const release=e=>{if(!pointers.delete(e.pointerId))return;e.preventDefault();e.stopPropagation();syncMoveDirection();};
+ el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);}
+function resetTouchControls(){
+ for(const set of[movePointers.left,movePointers.right])set.clear();
+ for(const el of document.querySelectorAll(".tbtn,.move-btn")){
+  if(el._pointers)el._pointers.clear();el.classList.remove("is-pressed");el.setAttribute("aria-pressed","false");}
+ Input.moveDir=0;Input.touch.axis=0;Input.touch.fire=false;Input.touch.fireP=false;
+ Input.touch.jumpP=false;Input.touch.burstP=false;joy.id=null;joy.jumped=false;
+ $("joyBase").style.display="none";$("joyKnob").style.transform="translate(-50%,-50%)";
+ canvasFirePointer=null;}
 function initTouch(){
  const zone=$("joyZone"),base=$("joyBase"),knob=$("joyKnob");
  zone.addEventListener("pointerdown",e=>{e.preventDefault();
@@ -404,8 +512,9 @@ function initTouch(){
   if(ny<-max*.75&&!joy.jumped){Input.touch.jumpP=true;joy.jumped=true;}
   if(ny>-max*.4)joy.jumped=false;});
  const end=e=>{if(e.pointerId!==joy.id)return;joy.id=null;base.style.display="none";
-  knob.style.transform="translate(-50%,-50%)";Input.touch.axis=0;};
- zone.addEventListener("pointerup",end);zone.addEventListener("pointercancel",end);
+  knob.style.transform="translate(-50%,-50%)";Input.touch.axis=0;joy.jumped=false;};
+ zone.addEventListener("pointerup",end);zone.addEventListener("pointercancel",end);zone.addEventListener("lostpointercapture",end);
+ bindMoveBtn("moveLeft","left");bindMoveBtn("moveRight","right");
  bindTBtn("tFire",()=>{Input.touch.fire=true;Input.touch.fireP=true;},()=>{Input.touch.fire=false;});
  bindTBtn("tJump",()=>{Input.touch.jumpP=true;});
  bindTBtn("tBurst",()=>{Input.touch.burstP=true;});}
@@ -728,6 +837,7 @@ class Player{
   const tm=touchActive();let dir=0;
   const kb=(Input.keys.KeyD||Input.keys.ArrowRight?1:0)-(Input.keys.KeyA||Input.keys.ArrowLeft?1:0);
   if(kb!==0)dir=kb;
+  else if(Input.moveDir!==0)dir=Input.moveDir;
   else dir=Math.abs(Input.touch.axis)>.18?Math.sign(Input.touch.axis)*Math.min(1,Math.abs(Input.touch.axis)*1.4):0;
   const spd=330;
   if(dir!==0)this.vx=approach(this.vx,dir*spd,2600*dt);
@@ -753,7 +863,7 @@ class Player{
    if(best){this.aim=Math.atan2((best.y-best.h*.62)-sy,best.x-this.x);this.face=Math.cos(this.aim)>=0?1:-1;}
    else this.aim=this.face===1?0:Math.PI;}
   if(Input.burstQ||Input.touch.burstP)this.doodleBurst();Input.burstQ=false;Input.touch.burstP=false;
-  const want=Input.mouse.active?(Input.mouse.down||Input.mouse.pressed):(Input.touch.fire||Input.touch.fireP);
+  const want=Input.mouse.down||Input.mouse.pressed||Input.touch.fire||Input.touch.fireP;
   if(want&&this.fireCd<=0)this.fire();
   Input.mouse.pressed=false;Input.touch.fireP=false;
   this.moveAmt=Math.min(1,Math.abs(this.vx)/240);
@@ -900,7 +1010,7 @@ function computeView(){
  if(G&&G.cam)G.cam.y=GROUND+26-VIEW.lh;
 }
 addEventListener("resize",computeView);
-addEventListener("orientationchange",()=>setTimeout(computeView,120));
+addEventListener("orientationchange",()=>setTimeout(()=>{computeView();handleMobileOrientation();},120));
 // ================= PAPER / DOODLES =================
 function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -1103,7 +1213,7 @@ let backScreen="scr-welcome";
 function hideAllScreens(){for(const id of SCREENS){const el=$(id);if(el)el.classList.remove("vis");}}
 function showScreen(id){
  if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();
- hideAllScreens();const el=$(id);if(el)el.classList.add("vis");}
+ resetTouchControls();hideAllScreens();const el=$(id);if(el)el.classList.add("vis");}
 function applyFaction(){
  const f=FACTION();
  document.documentElement.style.setProperty("--faction",f.color);
@@ -1118,7 +1228,8 @@ function updateBestNote(){const n=$("bestNote");
  if(n)n.textContent=save.best?("best score: "+save.best.toLocaleString()+"  \u00b7  deepest stage: "+save.bestStage):"";}
 // ================= GAME FLOW =================
 function startGame(){
- AudioSys.init();AudioSys.resume();
+ AudioSys.init();AudioSys.resume();resetTouchControls();
+ document.body.classList.add("game-active");
  G.state="PLAYING";G.over=false;G.score=0;G.kills=0;G.combo=0;G.maxCombo=0;G.timeRun=0;
  G.enemies.length=0;G.bullets.length=0;G.ebullets.length=0;G.parts.length=0;G.texts.length=0;
  G.spawnQ.length=0;G.boss=null;G.flash=0;G.shake=0;G.hitstop=0;G.slowmo=0;G.transition=0;
@@ -1126,7 +1237,7 @@ function startGame(){
  save.local.starts++;save.local[save.faction+"Starts"]++;save.local[save.faction+"Runs"]++;persist();
  hideAllScreens();$("hud").style.display="block";$("pauseBtn").style.display="block";
  $("touchUI").style.display=touchActive()?"block":"none";
- startStage(0);AudioSys.startMusic();}
+ startStage(0);AudioSys.startMusic();handleMobileOrientation();}
 function startStage(i){
  const st=STAGES[i];G.stageIdx=i;
  G.spawnQ=buildStageQueue(i);G.spawnT=0;G.aliveCap=st.cap;
@@ -1158,18 +1269,30 @@ function nextStage(){if(G.state!=="STAGE_CLEAR")return;G.state="PLAYING";hideAll
 function pauseGame(){if(G.state!=="PLAYING")return;G.state="PAUSED";showScreen("scr-pause");}
 function resumeGame(){if(G.state!=="PAUSED")return;G.state="PLAYING";hideAllScreens();AudioSys.resume();}
 function togglePause(){if(G.state==="PLAYING")pauseGame();else if(G.state==="PAUSED")resumeGame();}
+const mobilePortrait=window.matchMedia("(orientation: portrait) and (max-width: 768px)");
+let resumeAfterRotate=false;
+function handleMobileOrientation(){
+ resetTouchControls();
+ if(mobilePortrait.matches){
+  if(G.state==="PLAYING"){resumeAfterRotate=true;pauseGame();}
+ }else if(resumeAfterRotate){
+  resumeAfterRotate=false;if(G.state==="PAUSED")resumeGame();}}
+if(mobilePortrait.addEventListener)mobilePortrait.addEventListener("change",handleMobileOrientation);
+else mobilePortrait.addListener(handleMobileOrientation);
 function restartStage(){
  if(G.stageIdx===undefined)return;G.state="PLAYING";hideAllScreens();
  G.player.hp=G.player.maxHp;G.player.dead=false;G.player.deathT=0;G.player.x=280;G.player.y=GROUND;
  G.player.vx=0;G.player.vy=0;G.player.inv=1.2;
  startStage(G.stageIdx);}
 function toMenu(){
+ resumeAfterRotate=false;document.body.classList.remove("game-active");resetTouchControls();
  G.state="WELCOME";G.over=false;G.player=null;G.enemies.length=0;G.bullets.length=0;
  G.ebullets.length=0;G.parts.length=0;G.texts.length=0;G.boss=null;
  $("hud").style.display="none";$("pauseBtn").style.display="none";$("touchUI").style.display="none";
  hideAllScreens();showScreen("scr-welcome");updateBestNote();applyFaction();}
 function endGame(win){
  if(G.over)return;G.over=true;G.state=win?"VICTORY":"GAME_OVER";
+ resumeAfterRotate=false;document.body.classList.remove("game-active");resetTouchControls();
  $("touchUI").style.display="none";$("pauseBtn").style.display="none";
  const f=FACTION();
  if(save.best<G.score)save.best=G.score;
@@ -1419,7 +1542,7 @@ addEventListener("keydown",e=>{
  }
  Input.keys[e.code]=true;});
 addEventListener("keyup",e=>{Input.keys[e.code]=false;});
-addEventListener("blur",()=>{Input.keys={};Input.mouse.down=false;});
+addEventListener("blur",()=>{Input.keys={};Input.mouse.down=false;resetTouchControls();});
 cv.addEventListener("pointermove",e=>{
  if(e.pointerType==="touch")return;
  Input.mouse.active=true;
@@ -1428,10 +1551,14 @@ cv.addEventListener("pointermove",e=>{
  Input.mouse.y=(e.clientY-r.top-VIEW.oy)/VIEW.s;});
 cv.addEventListener("pointerdown",e=>{
  AudioSys.init();AudioSys.resume();
- if(e.pointerType==="touch"){Input.touch.fire=true;Input.touch.fireP=true;return;}
+ if(e.pointerType==="touch"){
+  if(canvasFirePointer===null){canvasFirePointer=e.pointerId;Input.touch.fire=true;Input.touch.fireP=true;cv.setPointerCapture(e.pointerId);}return;}
  Input.mouse.active=true;Input.mouse.down=true;Input.mouse.pressed=true;});
-addEventListener("pointerup",()=>{Input.mouse.down=false;Input.touch.fire=false;});
-addEventListener("pointercancel",()=>{Input.mouse.down=false;Input.touch.fire=false;});
+const endGlobalPointer=e=>{
+ if(e.pointerType!=="touch")Input.mouse.down=false;
+ if(e.pointerId===canvasFirePointer){canvasFirePointer=null;Input.touch.fire=false;}};
+addEventListener("pointerup",endGlobalPointer);
+addEventListener("pointercancel",endGlobalPointer);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&G.state==="PLAYING")pauseGame();});
 // ================= BUTTONS =================
 function on(id,fn){const el=$(id);if(el)el.addEventListener("click",()=>{AudioSys.init();AudioSys.resume();AudioSys.click();fn();});}
@@ -1468,8 +1595,7 @@ for(const id of["pick-ezhuthachan","pick-washington"]){
 loadSave();computeView();applyFaction();initTouch();
 drawPreview($("prevSage"),"sage","#e9b949");
 drawPreview($("prevGeneral"),"general","#4cc9f0");
-$("hud").style.display="none";$("touchUI").style.display=touchActive()?"block":"none";
-if(touchActive())$("touchUI").style.display="block";
+$("hud").style.display="none";$("touchUI").style.display="none";
 let last=performance.now();
 function loop(now){
  const dt=Math.min(.05,(now-last)/1000||0);last=now;
@@ -1682,7 +1808,7 @@ Player.prototype.update=function(dt){
   if(this.volley>0){this.volleyT-=dt;
    if(this.volleyT<=0){this.volleyT=.085;this.volley--;
     this.shootOne(this.aim+rand(-.04,.04),1,{homing:(G.weaponTier||1)>=3});}}
-  const want=Input.mouse.active?(md||mp):(tf||tfp);
+  const want=md||mp||tf||tfp;
   if(want&&this.fireCd<=0)this.fire();
   Input.mouse.pressed=false;Input.touch.fireP=false;};
 

@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "Washington vs Ezhuthachan — Notebook Showdown",
+  "short_name": "Notebook Showdown",
+  "description": "A doodle-style notebook battle. Pick a faction and clear five stages.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#fdf6e3",
+  "theme_color": "#fdf6e3"
+}
