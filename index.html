@@ -134,7 +134,8 @@ body.game-active #pauseBtn{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 7
   padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
 .rotateGlyph{display:grid;place-items:center;width:72px;height:112px;margin-bottom:24px;border:3px solid var(--ink);
   border-radius:14px;background:var(--paper-2);box-shadow:4px 5px 0 var(--shadow);font-family:var(--font-hand);
-  font-size:42px;color:var(--faction);animation:rotateHint 2.4s ease-in-out 1 both}
+  font-size:42px;color:var(--faction)}
+body.rotate-animating .rotateGlyph{animation:rotateHint 2.4s ease-in-out 1 both}
 #rotateOverlay h2{max-width:360px;font-family:var(--font-hand);font-size:28px;line-height:1.15;letter-spacing:1px}
 #rotateOverlay p{max-width:340px;margin-top:12px;font-size:24px;line-height:1.15;color:var(--pencil)}
 @keyframes rotateHint{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
@@ -196,8 +197,8 @@ body.game-active #pauseBtn{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 7
   .screen .btn{min-height:44px;padding:8px 14px;font-size:14px}
 }
 @media (max-height:500px) and (orientation:landscape) and (min-width:481px) and (max-width:900px){
-  #scr-welcome .card{padding:12px 16px}
-  #scr-welcome .factionGrid{gap:10px}
+  #scr-welcome .card{max-width:440px;padding:12px 16px}
+  #scr-welcome .factionGrid{grid-template-columns:1fr;max-width:400px;margin-left:auto;margin-right:auto;gap:10px}
   #scr-welcome .fcard{display:grid;grid-template-columns:72px minmax(0,1fr);
     grid-template-areas:"preview name" "preview role" "preview tag";column-gap:10px;align-items:center;text-align:left;padding:8px 10px}
   #scr-welcome .fcard canvas{grid-area:preview;width:72px;height:80px;margin:0}
@@ -230,7 +231,7 @@ body.game-active #pauseBtn{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 7
 <div id="rotateOverlay" role="status" aria-live="polite">
   <div class="rotateGlyph" aria-hidden="true">↻</div>
   <h2>TURN THE PAGE SIDEWAYS</h2>
-  <p>Landscape plays best. Your game will start in just a moment…</p>
+  <p>Rotate your device to play in landscape. Your run will wait right here.</p>
 </div>
 <div id="wrap"><div id="stage">
 <canvas id="game" aria-label="Notebook Showdown game canvas"></canvas>
@@ -1005,7 +1006,10 @@ function computeView(){
  const dpr=Math.min(2,window.devicePixelRatio||1);
  cv.width=Math.floor(vw*dpr);cv.height=Math.floor(vh*dpr);
  cv.style.width=vw+"px";cv.style.height=vh+"px";
- const LW=portrait?680:960,LH=portrait?620:540;
+ const mobileLandscape=touchActive()&&!portrait&&vh<=500;
+ const LH=portrait?620:mobileLandscape?450:540;
+ // Larger action on phones, with a wider logical view on wide screens instead of side gutters.
+ const LW=portrait?680:mobileLandscape?Math.max(720,Math.min(1100,LH*vw/vh)):960;
  const topBand=portrait?86:0;
  const availW=vw,availH=Math.max(120,vh-topBand);
  const s=Math.min(availW/LW,availH/LH);
@@ -1270,31 +1274,33 @@ function stageClear(){
  $("c-time").textContent=fmtT(G.stageTime);
  $("c-bonus").textContent="+"+G.stageBonus.toLocaleString();
  showScreen("scr-clear");AudioSys.win();}
-function nextStage(){if(G.state!=="STAGE_CLEAR")return;G.state="PLAYING";hideAllScreens();startStage(G.stageIdx+1);}
+function nextStage(){if(G.state!=="STAGE_CLEAR")return;G.state="PLAYING";hideAllScreens();startStage(G.stageIdx+1);handleMobileOrientation();}
 function pauseGame(){if(G.state!=="PLAYING")return;G.state="PAUSED";showScreen("scr-pause");}
-function resumeGame(){if(G.state!=="PAUSED")return;G.state="PLAYING";hideAllScreens();AudioSys.resume();}
+function resumeGame(){if(G.state!=="PAUSED")return;G.state="PLAYING";hideAllScreens();AudioSys.resume();handleMobileOrientation();}
 function togglePause(){if(G.state==="PLAYING")pauseGame();else if(G.state==="PAUSED")resumeGame();}
 const mobilePortrait=window.matchMedia("(orientation: portrait) and (max-width: 768px)");
 let resumeAfterRotate=false,rotatePromptShown=false,rotateTimer=null;
 function finishRotatePrompt(shouldResume){
  if(rotateTimer!==null){clearTimeout(rotateTimer);rotateTimer=null;}
- document.body.classList.remove("rotate-pending");
+ document.body.classList.remove("rotate-pending","rotate-animating");
  const resume=shouldResume&&resumeAfterRotate&&G.state==="PAUSED"&&!document.hidden;
  resumeAfterRotate=false;if(resume)resumeGame();}
 function handleMobileOrientation(){
  resetTouchControls();
  if(!mobilePortrait.matches){finishRotatePrompt(true);return;}
- if(G.state!=="PLAYING"||rotatePromptShown)return;
- rotatePromptShown=true;resumeAfterRotate=true;
- document.body.classList.add("rotate-pending");pauseGame();
- rotateTimer=setTimeout(()=>finishRotatePrompt(true),reducedMotion?250:2400);}
+ if(G.state!=="PLAYING")return;
+ resumeAfterRotate=true;document.body.classList.add("rotate-pending");
+ if(!rotatePromptShown){
+  rotatePromptShown=true;document.body.classList.add("rotate-animating");}
+ // Always set the auto-start timer in portrait
+ rotateTimer=setTimeout(()=>{document.body.classList.remove("rotate-animating");finishRotatePrompt(true);},reducedMotion?250:2400);}
 if(mobilePortrait.addEventListener)mobilePortrait.addEventListener("change",handleMobileOrientation);
 else mobilePortrait.addListener(handleMobileOrientation);
 function restartStage(){
  if(G.stageIdx===undefined)return;G.state="PLAYING";hideAllScreens();
  G.player.hp=G.player.maxHp;G.player.dead=false;G.player.deathT=0;G.player.x=280;G.player.y=GROUND;
  G.player.vx=0;G.player.vy=0;G.player.inv=1.2;
- startStage(G.stageIdx);}
+ startStage(G.stageIdx);handleMobileOrientation();}
 function toMenu(){
  finishRotatePrompt(false);document.body.classList.remove("game-active");resetTouchControls();
  G.state="WELCOME";G.over=false;G.player=null;G.enemies.length=0;G.bullets.length=0;
@@ -1898,7 +1904,7 @@ stageClear=function(){
   $("upName").textContent=info.name;$("upDesc").textContent=info.desc;
   $("upBoom").textContent="+1 MAGIC BOOM stocked ("+G.boomStock+"/4)";}updateBoomHUD();};
 nextStage=function(){if(G.state!=="STAGE_CLEAR")return;
- G.weaponTier=Math.min(5,G.stageIdx+2);G.state="PLAYING";hideAllScreens();startStage(G.stageIdx+1);};
+ G.weaponTier=Math.min(5,G.stageIdx+2);G.state="PLAYING";hideAllScreens();startStage(G.stageIdx+1);handleMobileOrientation();};
 
 // ---------- paper -> clouds -> cover, and MAGIC BOOM screen wash ----------
 const _drawPaperV1=drawPaper;
