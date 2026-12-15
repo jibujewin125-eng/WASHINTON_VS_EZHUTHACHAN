@@ -128,19 +128,19 @@ canvas{display:block}
 .tbtn.big{width:88px;height:88px;font-size:16px;background:var(--sticker)}
 .tbtn.is-pressed,.tbtn:active{transform:translateY(2px) scale(.97);background:var(--sticker)}
 body.game-active #pauseBtn{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 76px);min-width:48px;min-height:44px}
-/* Menus stay available in portrait; only active gameplay requires landscape. */
+/* Menus stay usable in portrait; gameplay shows one short landscape hint. */
 #rotateOverlay{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;
   min-height:100dvh;overflow-y:auto;text-align:center;background:var(--paper);touch-action:none;
   padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
 .rotateGlyph{display:grid;place-items:center;width:72px;height:112px;margin-bottom:24px;border:3px solid var(--ink);
   border-radius:14px;background:var(--paper-2);box-shadow:4px 5px 0 var(--shadow);font-family:var(--font-hand);
-  font-size:42px;color:var(--faction);animation:rotateHint 2.4s ease-in-out infinite}
+  font-size:42px;color:var(--faction);animation:rotateHint 2.4s ease-in-out 1 both}
 #rotateOverlay h2{max-width:360px;font-family:var(--font-hand);font-size:28px;line-height:1.15;letter-spacing:1px}
 #rotateOverlay p{max-width:340px;margin-top:12px;font-size:24px;line-height:1.15;color:var(--pencil)}
 @keyframes rotateHint{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
 @media (orientation:portrait) and (max-width:768px){
-  body.game-active #rotateOverlay{display:flex}
-  body.game-active #game,body.game-active #hud,body.game-active #touchUI,body.game-active #pauseBtn{display:none!important}
+  body.rotate-pending #rotateOverlay{display:flex}
+  body.rotate-pending #game,body.rotate-pending #hud,body.rotate-pending #touchUI,body.rotate-pending #pauseBtn{display:none!important}
 }
 @media (max-width:700px){
   .title .t1{font-size:22px}.title .t2{font-size:26px}
@@ -155,6 +155,11 @@ body.game-active #pauseBtn{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 7
   .screen .btn{min-height:48px;padding:10px 16px;font-size:15px}
 }
 @media (max-width:480px){
+  #moveControls{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));gap:8px}
+  .move-btn{width:52px;height:52px;border-radius:16px;font-size:28px}
+  #tBtns{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:8px}
+  .tbtn{width:48px;height:48px;font-size:9px}.tbtn.big{width:68px;height:68px;font-size:14px}
+  body.game-active #pauseBtn{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 64px)}
   #scr-welcome .card{max-width:400px;padding:16px 12px}
   .factionGrid{grid-template-columns:1fr;max-width:340px;margin-left:auto;margin-right:auto;gap:12px}
   .fcard{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-areas:"preview name" "preview role" "preview tag";
@@ -225,7 +230,7 @@ body.game-active #pauseBtn{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 7
 <div id="rotateOverlay" role="status" aria-live="polite">
   <div class="rotateGlyph" aria-hidden="true">↻</div>
   <h2>TURN THE PAGE SIDEWAYS</h2>
-  <p>Rotate your device to landscape to play. Your run will wait right here.</p>
+  <p>Landscape plays best. Your game will start in just a moment…</p>
 </div>
 <div id="wrap"><div id="stage">
 <canvas id="game" aria-label="Notebook Showdown game canvas"></canvas>
@@ -1270,13 +1275,19 @@ function pauseGame(){if(G.state!=="PLAYING")return;G.state="PAUSED";showScreen("
 function resumeGame(){if(G.state!=="PAUSED")return;G.state="PLAYING";hideAllScreens();AudioSys.resume();}
 function togglePause(){if(G.state==="PLAYING")pauseGame();else if(G.state==="PAUSED")resumeGame();}
 const mobilePortrait=window.matchMedia("(orientation: portrait) and (max-width: 768px)");
-let resumeAfterRotate=false;
+let resumeAfterRotate=false,rotatePromptShown=false,rotateTimer=null;
+function finishRotatePrompt(shouldResume){
+ if(rotateTimer!==null){clearTimeout(rotateTimer);rotateTimer=null;}
+ document.body.classList.remove("rotate-pending");
+ const resume=shouldResume&&resumeAfterRotate&&G.state==="PAUSED"&&!document.hidden;
+ resumeAfterRotate=false;if(resume)resumeGame();}
 function handleMobileOrientation(){
  resetTouchControls();
- if(mobilePortrait.matches){
-  if(G.state==="PLAYING"){resumeAfterRotate=true;pauseGame();}
- }else if(resumeAfterRotate){
-  resumeAfterRotate=false;if(G.state==="PAUSED")resumeGame();}}
+ if(!mobilePortrait.matches){finishRotatePrompt(true);return;}
+ if(G.state!=="PLAYING"||rotatePromptShown)return;
+ rotatePromptShown=true;resumeAfterRotate=true;
+ document.body.classList.add("rotate-pending");pauseGame();
+ rotateTimer=setTimeout(()=>finishRotatePrompt(true),reducedMotion?250:2400);}
 if(mobilePortrait.addEventListener)mobilePortrait.addEventListener("change",handleMobileOrientation);
 else mobilePortrait.addListener(handleMobileOrientation);
 function restartStage(){
@@ -1285,14 +1296,14 @@ function restartStage(){
  G.player.vx=0;G.player.vy=0;G.player.inv=1.2;
  startStage(G.stageIdx);}
 function toMenu(){
- resumeAfterRotate=false;document.body.classList.remove("game-active");resetTouchControls();
+ finishRotatePrompt(false);document.body.classList.remove("game-active");resetTouchControls();
  G.state="WELCOME";G.over=false;G.player=null;G.enemies.length=0;G.bullets.length=0;
  G.ebullets.length=0;G.parts.length=0;G.texts.length=0;G.boss=null;
  $("hud").style.display="none";$("pauseBtn").style.display="none";$("touchUI").style.display="none";
  hideAllScreens();showScreen("scr-welcome");updateBestNote();applyFaction();}
 function endGame(win){
  if(G.over)return;G.over=true;G.state=win?"VICTORY":"GAME_OVER";
- resumeAfterRotate=false;document.body.classList.remove("game-active");resetTouchControls();
+ finishRotatePrompt(false);document.body.classList.remove("game-active");resetTouchControls();
  $("touchUI").style.display="none";$("pauseBtn").style.display="none";
  const f=FACTION();
  if(save.best<G.score)save.best=G.score;
