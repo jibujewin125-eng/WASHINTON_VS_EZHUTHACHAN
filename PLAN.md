@@ -78,6 +78,19 @@ Status: **all four requests implemented and verified in a headless browser (Chro
 - The existing passive regen (8 HP/s after 5s without damage) is untouched, as is the
   final-stage victory path.
 
+## 7. Headshots vent weapon heat  ✅
+- Every headshot removes **10 heat** (`HEADSHOT_COOL = 10`) from the barrel:
+  `player.shots = max(0, player.shots - 10)`. Ten headshots therefore wipe a full
+  100 heat bar, so a player who aims well never trips the overheat lock.
+- `ventHeatOnHeadshot(e)` is called from the bullet/enemy collision branch, so it works
+  on regular enemies **and** on bosses (the boss head is the top 28% of its hitbox).
+- A headshot that lands while the weapon is already overheat-locked also shortens the
+  remaining wait by 10% of the 4s lock (0.4s), keeping "heat" a single coherent resource.
+- Feedback: a green `-10 HEAT` floating text on every venting headshot, and `HEAT PURGED!`
+  plus a toast and a rising tone when the gauge empties completely.
+- The heat gauge is driven by `player.shots`, so it drains in real time as the bar
+  animates down. The 100-round overheat itself is unchanged when no headshots are landed.
+
 ## 5. Flow / copy / backend  ✅
 - Welcome note: `10 stages · 8 rival bosses`.
 - How-to explains +25% damage, the 100-round overheat and the steel crates.

@@ -334,6 +334,8 @@ body.rotate-animating .rotateGlyph{animation:rotateHint 2.4s ease-in-out 1 both}
   <div class="note">Clear 4 stages of doodle rivals, then face 6 bosses across 10 stages.<br>
   Each cleared level adds <b>+25% damage</b> to your weapon and <b>fully restores your health</b> &mdash;<br>
   but fire 100 rounds and the barrel needs <b>4 seconds</b> to cool down.<br>
+  <b>Headshots vent heat</b> &mdash; every headshot pulls <b>10 heat</b> back out,<br>
+  so ten clean headshots leave the barrel cool and you never overheat.<br>
   Steel crates stop your shots dead; only bosses and MAGIC BOOM can smash them.<br>
   Enemies crumple into paper. Nobody is really hurt &mdash; it's a meme.</div>
   <div class="btnRow"><button class="btn primary" id="how-close">GOT IT</button></div>
@@ -588,7 +590,7 @@ return{
 // ================= CONSTANTS =================
 const W=1280,H=720,TAU=Math.PI*2,GRAV=2300,GROUND=620,WORLDW=2200,FINAL_STAGE=10;
 // Weapon balance: one projectile per trigger, +25% damage compounding per cleared level.
-const BASE_DMG=26,DMG_PER_LEVEL=1.25,OVERHEAT_MAX=100,OVERHEAT_LOCK=4;
+const BASE_DMG=26,DMG_PER_LEVEL=1.25,OVERHEAT_MAX=100,OVERHEAT_LOCK=4,HEADSHOT_COOL=10;
 // Global stats are OFF by default. Runs are only counted on this device
 // (localStorage) and nothing is ever sent to a server.
 // To turn the Cloudflare Pages /api/stats endpoint back on later, change
@@ -1072,7 +1074,7 @@ class Player{
  constructor(){this.x=280;this.y=GROUND;this.vx=0;this.vy=0;this.onGround=true;
   this.maxHp=100;this.hp=this.maxHp;this.face=1;this.aim=0;this.phase=0;this.moveAmt=0;
   this.fireCd=0;this.muzzleT=0;this.hurtT=0;this.regenT=99;this.dead=false;this.deathT=0;this.inv=1;
-  this.burstCd=0;this.shots=0;this.overheat=0;}
+  this.burstCd=0;this.shots=0;this.overheat=0;this.headshots=0;}
  hurt(dmg,fromX){if(this.dead||this.inv>0)return;
   this.regenT=0;this.hp-=dmg;this.hurtT=.22;G.flash=Math.min(.5,G.flash+.3);addShake(5);
   this.vx+=Math.sign(this.x-fromX||1)*140;AudioSys.hurt();
@@ -1662,7 +1664,7 @@ function update(dt){
    if(Math.abs(b.x-e.x)<e.w+10&&b.y>e.y-e.h-6&&b.y<e.y+8){
     const head=b.y<e.y-e.h*.72;e.lastHead=head;
     e.hurt(b.dmg*(head?1.5:1),b.x);
-    if(head)addText(e.x,e.y-e.h-42,"HEADSHOT!","#d95040",true);
+    if(head){addText(e.x,e.y-e.h-42,"HEADSHOT!","#d95040",true);ventHeatOnHeadshot(e);}
     if(b.pierce>0){b.pierce--;if(b.hitSet)b.hitSet.add(e);
      spawnP({x:b.x,y:b.y,life:.25,size:5,color:b.color,grav:0,shape:"ring"});}
     else{b.dead=true;break;}}
@@ -2232,6 +2234,23 @@ function updateHeatHUD(){
  if(st){if(ov>0&&!P._ovSaid){P._ovSaid=true;st.textContent="Weapon overheated. Cooling down for "+OVERHEAT_LOCK+" seconds.";}
   else if(ov<=0&&P._ovSaid){P._ovSaid=false;st.textContent="Weapon cooled. Firing available.";}}
  const fb=$("tFire");if(fb)fb.classList.toggle("is-overheat",ov>0);}
+
+// ---------- headshots vent heat: every headshot pulls 10 heat out of the barrel ----------
+// Ten headshots clear a full 100 heat bar, so a sharp shooter never overheats.
+function ventHeatOnHeadshot(e){
+ const P=G.player;if(!P)return;
+ P.headshots=(P.headshots||0)+1;
+ // A headshot also bites into an active overheat wait (10 heat = 10% of the 4s lock).
+ if(P.overheat>0)P.overheat=Math.max(0,P.overheat-HEADSHOT_COOL/OVERHEAT_MAX*OVERHEAT_LOCK);
+ const before=Math.max(0,P.shots||0);
+ if(before<=0)return;                       // the barrel is already cold
+ P.shots=Math.max(0,before-HEADSHOT_COOL);
+ if(P.shots===0){
+  addText(e.x,e.y-e.h-70,"HEAT PURGED!","#2f9e5f",true);
+  toast("HEAT PURGED - headshots cooled the barrel clean!");
+  AudioSys.tone({f:520,f2:1040,type:"triangle",dur:.2,vol:.12});
+ } else addText(e.x+rand(-8,8),e.y-e.h-68,"-"+HEADSHOT_COOL+" HEAT","#2f9e5f");
+ updateHeatHUD();}
 
 // ---------- enemy damage, cover-piercing elites, and boss dizziness ----------
 const _enemyHurtV1=Enemy.prototype.hurt;
