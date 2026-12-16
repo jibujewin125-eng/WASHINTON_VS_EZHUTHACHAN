@@ -4,6 +4,9 @@
 .env
 .env.*
 
+# generated static output (npm run build)
+public/
+
 # node
 node_modules/
 npm-debug.log*

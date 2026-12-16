@@ -1,0 +1,11 @@
+{
+  "name": "washington-vs-ezhuthachan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Washington vs Ezhuthachan - Notebook Showdown",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node build.js && wrangler pages dev public",
+    "deploy": "node build.js && wrangler pages deploy public --project-name=washington-vs-ezhuthachan"
+  }
+}

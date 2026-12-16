@@ -7,6 +7,16 @@ const FINAL_STAGE = 10;
 const RATE_LIMIT_WINDOW_MIN = 5;
 const RATE_LIMIT_MAX = 1;
 
+// Global stats are OFF by default.
+//
+// While disabled this endpoint returns 503 and never touches the database, so
+// the game needs no D1 setup at all. To turn global stats back on:
+//   1. Apply the schema:  npx wrangler d1 execute meme-game-stats --file=d1/schema.sql
+//   2. Enable it:         add  STATS_ENABLED = "1"  to [vars] in wrangler.toml
+//   3. Redeploy, then set STATS_ENDPOINT to "/api/stats" in index.html.
+const isEnabled = (env) => String(env.STATS_ENABLED || '') === '1';
+const disabled = () => json({ error: 'global_stats_disabled' }, 503);
+
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'POST, GET, OPTIONS',
@@ -87,6 +97,7 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet({ env }) {
+  if (!isEnabled(env)) return disabled();
   try {
     return json(await aggregate(env));
   } catch (err) {
@@ -95,6 +106,7 @@ export async function onRequestGet({ env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (!isEnabled(env)) return disabled();
   let payload;
   try {
     payload = await request.json();

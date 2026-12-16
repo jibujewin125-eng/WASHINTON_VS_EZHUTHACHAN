@@ -7,12 +7,19 @@ No accounts, no tracking beyond a hashed IP for rate limiting.
 
 ## Run it
 
-Open `index.html` in a browser — that's it. It's a static site.
+Open `index.html` in a browser — that's it. It's a static site, no build step
+and no server needed to play.
 
-For local development with the stats API:
+To deploy to Cloudflare Pages:
 
 ```bash
-wrangler pages dev .
+npm run deploy     # node build.js && wrangler pages deploy public
+```
+
+To run the Pages project locally:
+
+```bash
+npm run dev        # node build.js && wrangler pages dev public
 ```
 
 ## The ten stages
@@ -89,13 +96,37 @@ It deals 12% of a boss's max health and is the only stagger tool — later bosse
 ## Files
 
 ```
-index.html          the whole game (HTML + CSS + JS, single file)
-functions/stats.js  Cloudflare Pages Function for anonymous run stats
-d1/schema.sql       D1 table for those stats
-PLAN.md             implementation plan for the 10-stage expansion
+index.html                the whole game (HTML + CSS + JS, single file)
+manifest.json             PWA manifest
+build.js                  copies the two static files into public/
+package.json              npm run build / dev / deploy
+wrangler.toml             Pages project + optional D1 binding
+functions/api/stats.js    optional global stats endpoint (OFF by default)
+d1/schema.sql             D1 table for those stats (only needed if enabled)
+d1/migrations/            schema migrations for existing databases
+PLAN.md                   implementation plan for the 10-stage expansion
 ```
 
-## Stats API
+## Stats
 
-`POST /api/stats` with `{ faction, stages_cleared, victory, score }`.
-`stages_cleared` accepts 0–10. `GET /api/stats` returns the aggregate.
+**Global stats are off.** Runs are counted on this device only and nothing is
+sent to a server. You do not need a database to play or to host the game.
+
+The optional Cloudflare Pages Function in `functions/api/stats.js` is deployed
+but disabled: it returns `503 global_stats_disabled` and never touches D1.
+
+If you ever want global stats:
+
+```bash
+# 1. create the table (once)
+npx wrangler d1 execute meme-game-stats --file=d1/schema.sql
+
+# 2. already-existing databases only: apply the stage-limit migration
+npx wrangler d1 execute meme-game-stats --file=d1/migrations/0002_stages_cleared_10.sql
+```
+
+Then in `wrangler.toml` set `STATS_ENABLED = "1"` under `[vars]`, redeploy, and
+in `index.html` set `STATS_ENDPOINT = "/api/stats"`.
+
+The API accepts `POST /api/stats` with `{ faction, stages_cleared, victory, score }`
+(`stages_cleared` 0–10) and returns the aggregate on `GET /api/stats`.
