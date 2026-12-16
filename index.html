@@ -249,6 +249,7 @@ body.rotate-animating .rotateGlyph{animation:rotateHint 2.4s ease-in-out 1 both}
 .upName{font-family:var(--font-hand);font-size:24px;color:var(--faction);margin-top:4px}
 .upDesc{font-size:22px;line-height:1.15;margin-top:4px}
 .upBoom{font-family:var(--font-hand);font-size:13px;margin-top:8px;color:var(--ink)}
+.upHeal{font-family:var(--font-hand);font-size:13px;margin-top:5px;color:var(--success)}
 @media (max-width:700px){#boomHud{top:56px;left:12px;font-size:9px}#boomHud small{display:none}.boomOrb{width:12px;height:12px}.upDesc{font-size:19px}}
 </style>
 </head>
@@ -331,8 +332,8 @@ body.rotate-animating .rotateGlyph{animation:rotateHint 2.4s ease-in-out 1 both}
     <div><kbd>P</kbd> / <kbd>ESC</kbd> pause</div>
   </div>
   <div class="note">Clear 4 stages of doodle rivals, then face 6 bosses across 10 stages.<br>
-  Each cleared level adds <b>+25% damage</b> to your weapon &mdash; but fire 100 rounds<br>
-  and the barrel needs <b>4 seconds</b> to cool down.<br>
+  Each cleared level adds <b>+25% damage</b> to your weapon and <b>fully restores your health</b> &mdash;<br>
+  but fire 100 rounds and the barrel needs <b>4 seconds</b> to cool down.<br>
   Steel crates stop your shots dead; only bosses and MAGIC BOOM can smash them.<br>
   Enemies crumple into paper. Nobody is really hurt &mdash; it's a meme.</div>
   <div class="btnRow"><button class="btn primary" id="how-close">GOT IT</button></div>
@@ -353,6 +354,7 @@ body.rotate-animating .rotateGlyph{animation:rotateHint 2.4s ease-in-out 1 both}
     <div class="upName" id="upName">LEVEL 2</div>
     <div class="upDesc" id="upDesc">Your weapon grows stronger.</div>
     <div class="upBoom" id="upBoom">+1 MAGIC BOOM stocked</div>
+    <div class="upHeal" id="upHeal">HEALTH FULLY RESTORED</div>
   </div>
   <div class="btnRow"><button class="btn primary" id="c-next">INSTALL &amp; NEXT STAGE &rarr;</button></div>
 </div></div>
@@ -2283,10 +2285,20 @@ const _stageClearV1=stageClear;
 stageClear=function(){
  const final=G.stageIdx===FINAL_STAGE-1;
  if(!final)G.boomStock=Math.min(4,G.boomStock+1);
+ // Clearing a stage fully restores the player's health before the next one.
+ const P=G.player,wasHurt=P&&!P.dead&&P.hp<P.maxHp;
+ if(P&&!P.dead){
+  P.hp=P.maxHp;P.hurtT=0;
+  if(wasHurt){
+   addText(P.x,P.y-118,"FULL HEALTH!","#2f9e5f",true);
+   spawnP({x:P.x,y:P.y-48,life:.55,size:20,color:"#2f9e5f",grav:0,shape:"ring"});
+   for(let i=0;i<12;i++)spawnP({x:P.x+rand(-24,24),y:P.y-46,vx:rand(-70,70),vy:rand(-260,-90),
+    life:rand(.4,.7),size:rand(3,5),color:i%2?"#2f9e5f":"#b8f2c9",grav:520,shape:"spark"});}}
+ const heal=$("upHeal");if(heal)heal.textContent=wasHurt?"HEALTH FULLY RESTORED":"HEALTH FULL - READY FOR THE NEXT PAGE";
  _stageClearV1();
  if(!final){const tier=Math.min(FINAL_STAGE,G.stageIdx+2),info=upgradeInfo(tier);
   $("upName").textContent=info.name;$("upDesc").textContent=info.desc;
-  $("upBoom").textContent="+1 MAGIC BOOM stocked ("+G.boomStock+"/4)";}updateBoomHUD();};
+  $("upBoom").textContent="+1 MAGIC BOOM stocked ("+G.boomStock+"/4)";}updateBoomHUD();updHUD();};
 nextStage=function(){if(G.state!=="STAGE_CLEAR")return;
  if(G.stageIdx+1>=FINAL_STAGE)return;
  G.weaponTier=Math.min(FINAL_STAGE,G.stageIdx+2);G.state="PLAYING";hideAllScreens();startStage(G.stageIdx+1);handleMobileOrientation();};

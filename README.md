@@ -70,6 +70,8 @@ Boss health climbs a little every stage, and the bosses get steadily harder to s
 - **+25% damage for every level cleared** — compounding: 26 → 32.5 → 40.6 → … → 193.7 at level 10.
 - **Overheat:** after 100 rounds fired the weapon locks for 4 seconds. The heat gauge under
   your HP bar shows the round count and warns you before the barrel glows.
+- **Health is fully restored at every stage clear.** Your HP bar refills before the next
+  stage starts, and you also regen slowly after 5 seconds without taking a hit.
 
 ## Cover
 

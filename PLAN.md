@@ -69,6 +69,15 @@ Status: **all four requests implemented and verified in a headless browser (Chro
 - Paper/books cover breaks in 2 player hits and is chewed through fast by enemy fire.
 - Bosses no longer ignore cover (`pierceCover` now only applies to elites).
 
+## 6. Full health restore on every stage clear  ✅
+- `stageClear()` now sets `player.hp = player.maxHp` and clears `hurtT`, so the player
+  always starts the next stage at full health. The HP bar is refreshed immediately.
+- Feedback: a green `FULL HEALTH!` floating text plus a small heal burst near the player,
+  and a `HEALTH FULLY RESTORED` line on the stage-clear upgrade card (or
+  `HEALTH FULL - READY FOR THE NEXT PAGE` if the player was already at full health).
+- The existing passive regen (8 HP/s after 5s without damage) is untouched, as is the
+  final-stage victory path.
+
 ## 5. Flow / copy / backend  ✅
 - Welcome note: `10 stages · 8 rival bosses`.
 - How-to explains +25% damage, the 100-round overheat and the steel crates.
