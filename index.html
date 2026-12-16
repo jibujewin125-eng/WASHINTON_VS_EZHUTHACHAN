@@ -2246,9 +2246,8 @@ function ventHeatOnHeadshot(e){
  if(before<=0)return;                       // the barrel is already cold
  P.shots=Math.max(0,before-HEADSHOT_COOL);
  if(P.shots===0){
-  addText(e.x,e.y-e.h-70,"HEAT PURGED!","#2f9e5f",true);
-  toast("HEAT PURGED - headshots cooled the barrel clean!");
-  AudioSys.tone({f:520,f2:1040,type:"triangle",dur:.2,vol:.12});
+  // The gauge emptying is silent - no banner, no toast, just a quiet chime.
+  AudioSys.tone({f:520,f2:1040,type:"triangle",dur:.12,vol:.08});
  } else addText(e.x+rand(-8,8),e.y-e.h-68,"-"+HEADSHOT_COOL+" HEAT","#2f9e5f");
  updateHeatHUD();}
 

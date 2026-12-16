@@ -86,8 +86,9 @@ Status: **all four requests implemented and verified in a headless browser (Chro
   on regular enemies **and** on bosses (the boss head is the top 28% of its hitbox).
 - A headshot that lands while the weapon is already overheat-locked also shortens the
   remaining wait by 10% of the 4s lock (0.4s), keeping "heat" a single coherent resource.
-- Feedback: a green `-10 HEAT` floating text on every venting headshot, and `HEAT PURGED!`
-  plus a toast and a rising tone when the gauge empties completely.
+- Feedback: a green `-10 HEAT` floating text on every venting headshot. When the gauge
+  empties completely there is **no banner and no toast** — only a short quiet chime, so
+  the mechanic never spams the screen.
 - The heat gauge is driven by `player.shots`, so it drains in real time as the bar
   animates down. The 100-round overheat itself is unchanged when no headshots are landed.
 

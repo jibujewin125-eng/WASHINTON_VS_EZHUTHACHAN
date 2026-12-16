@@ -72,8 +72,8 @@ Boss health climbs a little every stage, and the bosses get steadily harder to s
   your HP bar shows the round count and warns you before the barrel glows.
 - **Headshots vent heat.** Every headshot pulls **10 heat** straight back out of the barrel,
   so **ten headshots wipe the gauge completely** — a sharp shooter never overheats. A green
-  `-10 HEAT` floats off the target, and emptying the bar triggers `HEAT PURGED!`.
-  Bosses can be headshot too, so aiming high keeps the barrel cool.
+  `-10 HEAT` floats off the target. Bosses can be headshot too, so aiming high keeps the
+  barrel cool.
 - **Health is fully restored at every stage clear.** Your HP bar refills before the next
   stage starts, and you also regen slowly after 5 seconds without taking a hit.
 
