@@ -1,0 +1,26 @@
+# Files in this folder are uploaded as static assets by `wrangler pages deploy`.
+# Keep server-side config, source and tooling out of the public site.
+
+# git / editor / OS
+.git
+.gitignore
+.DS_Store
+Thumbs.db
+*.swp
+
+# cloudflare / node tooling
+.wrangler/
+node_modules/
+.dev.vars
+.env
+.env.*
+package.json
+package-lock.json
+npm-debug.log*
+
+# server-side source and config (the Pages Function is deployed separately)
+functions/
+wrangler.toml
+d1/
+README.md
+PLAN.md

@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS game_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   faction TEXT NOT NULL CHECK(faction IN ('ezhuthachan','washington')),
-  stages_cleared INTEGER NOT NULL CHECK(stages_cleared BETWEEN 0 AND 5),
+  stages_cleared INTEGER NOT NULL CHECK(stages_cleared BETWEEN 0 AND 10),
   victory INTEGER NOT NULL CHECK(victory IN (0,1)),
   score INTEGER NOT NULL CHECK(score >= 0),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),

@@ -1,0 +1,14 @@
+# Cloudflare Wrangler build cache and local state
+.wrangler/
+.dev.vars
+.env
+.env.*
+
+# node
+node_modules/
+npm-debug.log*
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.swp

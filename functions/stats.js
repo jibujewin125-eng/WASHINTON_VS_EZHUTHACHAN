@@ -3,6 +3,7 @@
 // No cookies, no accounts, no PII. IP is hashed (SHA-256 + salt) only for rate limiting.
 
 const ALLOWED_FACTIONS = ['ezhuthachan', 'washington'];
+const FINAL_STAGE = 10;
 const RATE_LIMIT_WINDOW_MIN = 5;
 const RATE_LIMIT_MAX = 1;
 
@@ -28,7 +29,7 @@ function validate(body) {
   if (!body || typeof body !== 'object') return 'body must be an object';
   const { faction, stages_cleared: stages, victory, score } = body;
   if (!ALLOWED_FACTIONS.includes(faction)) return 'invalid faction';
-  if (!Number.isInteger(stages) || stages < 0 || stages > 5) return 'invalid stages_cleared';
+  if (!Number.isInteger(stages) || stages < 0 || stages > FINAL_STAGE) return 'invalid stages_cleared';
   if (victory !== 0 && victory !== 1 && victory !== false && victory !== true) return 'invalid victory';
   if (!Number.isFinite(score) || score < 0 || score > 10000000) return 'invalid score';
   return null;
@@ -58,7 +59,7 @@ async function aggregate(env) {
       COUNT(*) AS total,
       SUM(CASE WHEN faction = 'ezhuthachan' THEN 1 ELSE 0 END) AS ezhuthachan,
       SUM(CASE WHEN faction = 'washington'   THEN 1 ELSE 0 END) AS washington,
-      SUM(CASE WHEN stages_cleared >= 5 THEN 1 ELSE 0 END) AS completed,
+      SUM(CASE WHEN stages_cleared >= ${FINAL_STAGE} THEN 1 ELSE 0 END) AS completed,
       SUM(CASE WHEN faction = 'ezhuthachan' AND victory = 1 THEN 1 ELSE 0 END) AS ezhu_wins,
       SUM(CASE WHEN faction = 'washington'   AND victory = 1 THEN 1 ELSE 0 END) AS wash_wins
     FROM game_runs
