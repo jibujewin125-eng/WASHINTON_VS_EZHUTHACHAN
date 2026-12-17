@@ -41,14 +41,22 @@ Status: **all four requests implemented and verified in a headless browser (Chro
 - Immune bosses show `DIZZY IMMUNE` in the boss bar and take damage without being staggered.
 - The boss bar also shows `DIZZY RESISTANT · NN% stagger` for the partial tiers.
 
-## 2. Weapon balance: +25% damage per level instead of multi-shot  ✅
-- Removed: twin shots, piercing verse, seeking/homing arrows, officer's volley,
-  arrow rain, overcharged 3x nib, ink storm cone.
-- Now **one projectile per trigger**; damage = `26 * 1.25^(level-1)`.
-  Level 1 = 26, L2 = 32.5, L5 = 63.5, L8 = 124, L10 = 193.7.
-- Upgrade card now names the level and states the multiplier, e.g.
-  `LEVEL 6 - RUNES OF FOCUS` / `Your weapon now hits 3.05x harder (205% more). One shot, no volley spam.`
-- Fire rate is fixed per faction (sage 0.19s, general 0.22s) so tiers only affect damage.
+## 2. Weapon balance: volley through level 4, then +35% damage  ✅
+- **Levels 1–4 add one bullet per trigger pull each:** `volleyCount(level)` returns
+  1, 2, 3, 4 and then stays at 4 for levels 5–10.
+- **Heat is per trigger pull, not per projectile.** `fire()` increments `player.shots`
+  exactly once before creating the fan, so a level 4 volley costs the same 1 heat as a
+  level 1 shot. The 100-round overheat is therefore unchanged.
+- Bullets use a narrow 0.05 radian fan. A close target can take the full volley, while
+  spread over distance prevents every bullet reliably stacking on one far target.
+- **Levels 5–10 gain +35% damage per level**, compounding:
+  `damageMultiplier(level) = 1.35^max(0, level-4)`.
+  Damage per bullet: L1–4 = 26, L5 = 35.1, L6 = 47.4, L7 = 64.0, L8 = 86.4,
+  L9 = 116.6, L10 = 157.4.
+- Upgrade cards describe the actual upgrade: volley size for levels 2–4, and the damage
+  multiplier plus per-bullet damage for levels 5–10.
+- Fire rate is fixed per faction (sage 0.19s, general 0.22s); tiers affect volley size
+  and damage, not the trigger cadence.
 
 ## 3. Weapon overheat: 100 rounds -> 4 second cool off  ✅
 - Every fired round increments `player.shots`; at 100 the weapon locks for 4s and the
@@ -94,9 +102,10 @@ Status: **all four requests implemented and verified in a headless browser (Chro
 
 ## 5. Flow / copy / backend  ✅
 - Welcome note: `10 stages · 8 rival bosses`.
-- How-to explains +25% damage, the 100-round overheat and the steel crates.
+- How-to explains the level 1–4 volley, +35% damage from level 5 onward, per-trigger heat,
+  headshot venting, full-health stage clears and the steel crates.
 - Win / defeat / share text / result card all use `FINAL_STAGE` (10).
-- `functions/stats.js`: `stages_cleared` accepts 0..10; `completed` counts `>= 10`.
+- `functions/api/stats.js`: `stages_cleared` accepts 0..10; `completed` counts `>= 10`.
 - Killing a **non-final** boss now shows the stage-clear screen instead of ending the run
   (previously any boss death called `endGame(true)` — that would have ended the run at stage 6).
   Only the stage 10 boss triggers the victory.

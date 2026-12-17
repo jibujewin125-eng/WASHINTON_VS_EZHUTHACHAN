@@ -332,10 +332,12 @@ body.rotate-animating .rotateGlyph{animation:rotateHint 2.4s ease-in-out 1 both}
     <div><kbd>P</kbd> / <kbd>ESC</kbd> pause</div>
   </div>
   <div class="note">Clear 4 stages of doodle rivals, then face 6 bosses across 10 stages.<br>
-  Each cleared level adds <b>+25% damage</b> to your weapon and <b>fully restores your health</b> &mdash;<br>
-  but fire 100 rounds and the barrel needs <b>4 seconds</b> to cool down.<br>
+  Levels 1&ndash;4 add <b>+1 bullet per round</b> each, up to four &mdash; and every trigger pull<br>
+  still costs only <b>1 heat</b>. From level 5 your weapon gains <b>+35% damage</b> per level.<br>
+  Fire 100 rounds and the barrel needs <b>4 seconds</b> to cool down.<br>
   <b>Headshots vent heat</b> &mdash; every headshot pulls <b>10 heat</b> back out,<br>
   so ten clean headshots leave the barrel cool and you never overheat.<br>
+  Every cleared level also <b>fully restores your health</b>.<br>
   Steel crates stop your shots dead; only bosses and MAGIC BOOM can smash them.<br>
   Enemies crumple into paper. Nobody is really hurt &mdash; it's a meme.</div>
   <div class="btnRow"><button class="btn primary" id="how-close">GOT IT</button></div>
@@ -589,8 +591,9 @@ return{
    ============================================================ */
 // ================= CONSTANTS =================
 const W=1280,H=720,TAU=Math.PI*2,GRAV=2300,GROUND=620,WORLDW=2200,FINAL_STAGE=10;
-// Weapon balance: one projectile per trigger, +25% damage compounding per cleared level.
-const BASE_DMG=26,DMG_PER_LEVEL=1.25,OVERHEAT_MAX=100,OVERHEAT_LOCK=4,HEADSHOT_COOL=10;
+// Weapon balance: +1 bullet per round up to level 4 (each trigger pull still costs
+// one heat, whatever the volley size), then +35% damage for every level past 4.
+const BASE_DMG=26,VOLLEY_MAX=4,DMG_LATE_LEVEL=1.35,OVERHEAT_MAX=100,OVERHEAT_LOCK=4,HEADSHOT_COOL=10;
 // Global stats are OFF by default. Runs are only counted on this device
 // (localStorage) and nothing is ever sent to a server.
 // To turn the Cloudflare Pages /api/stats endpoint back on later, change
@@ -2113,19 +2116,24 @@ drawCrosshair=function(){
 addEventListener("keydown",e=>{
  if((e.code==="ShiftLeft"||e.code==="ShiftRight")&&!Input.keys[e.code]&&G.state==="PLAYING")Input.burstQ=true;});
 
-// ---------- weapon tiers: +25% damage per level, one shot per trigger ----------
+// ---------- weapon tiers: volley to level 4, then +35% damage per level ----------
 const UPGRADE_NAMES={
- sage:["","SHARPENED NIB","KEEN SCRIPT","GILDED VERSE","INK-FORGED QUILL","CALLIGRAPHIC EDGE",
-  "RUNES OF FOCUS","SCRIPT OF STORMS","ASCENDANT QUILL","FINAL FLEW","THE LAST WORD"],
- general:["","POLISHED HILT","SHARP STEEL","DRILL STEEL","MASTER SABRE","OFFICER'S EDGE",
-  "VETERAN'S ARC","THUNDER SABRE","STORM PATRIARCH","FINAL EDGE","LAST WORD OF STEEL"]};
-// Damage multiplier for a given weapon level: +25% compounding for every level cleared.
-function damageMultiplier(tier){return Math.pow(DMG_PER_LEVEL,Math.max(0,(tier||1)-1));}
+ sage:["","SHARPENED NIB","TWIN QUILLS","TRIPLE SCRIPT","QUAD VERSE","INK-FORGED QUILL","CALLIGRAPHIC EDGE",
+  "RUNES OF FOCUS","SCRIPT OF STORMS","ASCENDANT QUILL","THE LAST WORD"],
+ general:["","POLISHED HILT","TWIN SABRES","TRIPLE VOLLEY","QUAD STEEL","MASTER SABRE","OFFICER'S EDGE",
+  "VETERAN'S ARC","THUNDER SABRE","STORM PATRIARCH","LAST WORD OF STEEL"]};
+// Levels 1-4 add one bullet per round each; level 5+ keeps the four bullet fan.
+function volleyCount(tier){return Math.min(VOLLEY_MAX,Math.max(1,tier||1));}
+// Levels 1-4 are base damage; from level 5 the weapon gains +35% compounding per level.
+function damageMultiplier(tier){return Math.pow(DMG_LATE_LEVEL,Math.max(0,(tier||1)-VOLLEY_MAX));}
 function upgradeInfo(tier){
  const names=UPGRADE_NAMES[FACTION().playerSkin]||UPGRADE_NAMES.sage;
- const mult=damageMultiplier(tier),pct=Math.round((mult-1)*100);
- return{name:"LEVEL "+tier+" - "+(names[tier]||"FINE WEAPON"),
-  desc:"Your weapon now hits "+mult.toFixed(2)+"x harder ("+pct+"% more). One shot, no volley spam."};}
+ const mult=damageMultiplier(tier),pct=Math.round((mult-1)*100),vol=volleyCount(tier);
+ const shot=vol===1?"1 bullet per round":vol+" bullets per round";
+ const desc=tier<=VOLLEY_MAX
+  ? "Volley upgraded: "+shot+" at "+BASE_DMG+" damage each. One round still adds only 1 heat."
+  : "Weapon damage x"+mult.toFixed(2)+" (+"+pct+"% vs base). "+shot+" at "+Math.round(BASE_DMG*mult)+" damage each.";
+ return{name:"LEVEL "+tier+" - "+(names[tier]||"FINE WEAPON"),desc:desc};}
 Player.prototype.shootOne=function(angle,mul,opt){
  opt=opt||{};const sage=FACTION().playerSkin==="sage",tier=G.weaponTier||1;
  const sy=this.y-61*PLAYER_SCALE,sx=this.x+this.face*2;
@@ -2138,11 +2146,16 @@ Player.prototype.fire=function(){
  const tier=G.weaponTier||1,sage=FACTION().playerSkin==="sage";
  this.fireCd=sage?.19:.22;
  this.muzzleT=.09;this.recoilT=.09;
+ // One trigger pull costs one heat however many bullets leave the barrel, so the
+ // bigger volleys never make the weapon overheat any faster.
  this.shots=(this.shots||0)+1;
- this.shootOne(this.aim,1,{});
+ const vol=volleyCount(tier),step=.05;
+ // Narrow fan: +0.05 rad per extra bullet. Brutal up close, and it spreads out over
+ // distance instead of landing every bullet on one far away target.
+ for(let i=0;i<vol;i++)this.shootOne(this.aim+(i-(vol-1)/2)*step,1,{});
  AudioSys.shoot();AudioSys.tone({f:sage?620:420,f2:sage?1240:840,type:"triangle",dur:.1,vol:.11});
- addShake(1.1);
- for(let i=0;i<4;i++){const a=this.aim+rand(-.35,.35);
+ addShake(1+vol*.15);
+ for(let i=0;i<2+vol;i++){const a=this.aim+rand(-.35,.35);
   spawnP({x:this.x+Math.cos(this.aim)*30,y:this.y-61*PLAYER_SCALE+Math.sin(this.aim)*30,
    vx:Math.cos(a)*rand(80,230),vy:Math.sin(a)*rand(80,230),life:.3,size:3,color:FACTION().color,grav:0,shape:"spark"});}
  // 100 rounds and the barrel glows: the weapon locks for four seconds.
